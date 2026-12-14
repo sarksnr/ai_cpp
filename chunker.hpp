@@ -21,7 +21,8 @@ inline void chunkr_parsed(){
 	std::string s;
 	std::size_t chunk_size;
 	std::size_t overlap;
-	std::cin>>s>>chunk_size>>overlap;
+	std::getline(std::cin, s);
+	std::cin>>chunk_size>>overlap;
 
 	std::vector<std::string> v = chunker(s, chunk_size, overlap);
 
