@@ -61,6 +61,37 @@ class  VectorStore{
 				throw std::invalid_argument("Dimensions are 0");
 			}
 		}
-	}
+		void add(std::string chunk, std::span<const float> embedding){
+			if(embedding.size() != dim_){
+				throw std::invalid_argument("Embedding size is 0");
+			}
+			std::size_t offset = embeddings_.size();
+			embeddings_.insert(embeddings_.end(),embedding.begin(),embedding.end());
+			normalize(std::span<float>(embeddings_.data()+offset,dim_));
+			chunks_.push_back(std::move(chunk));
+		}
+
+		std::vector<SearchResult> search(std::span<const float> query, std::size_t top_k) const {
+			if(query.size() != dim_){
+				throw std::invalid_argument("query size does not match dim size");
+			}
+			if(chunks_.empty() || top_k==0){
+				return {};
+			}
+			else
+			{
+				std::vector<float> q(query.begin(), query.end()) = query;
+				normalize(q);
+				std::vector<std::pair<float, std::size_t>> scored;
+				scored.reserve(chunks_.size());
+				for(std::size_t i = 0; i < chunks_.size(); i++){
+					std::span<const float> row(embeddings_.data() + i * dim_, dim_);
+					scored.push_back({dot_product(q, row), i});
+				}
+			std::size_t k = std::min(top_k, scored.size());
+			std::partial_sort(first, middle, last);
+			return 
+			}
+		}
 };
 
