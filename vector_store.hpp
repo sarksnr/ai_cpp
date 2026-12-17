@@ -34,3 +34,33 @@ void normalize(std::span<const float> v){
 		}
 	}
 }
+
+float cosine_similiarity(std::span<const float> a, std::span<const float> b){
+	denom = l2_norm(a)*l2_norm(b);
+	if(denom==0.0f){
+		return 0.0f;
+	}
+	return dot_product(a,b)/denom;
+}
+
+struct SearchResult {
+    std::string chunk;
+    float score;
+    std::size_t index;
+};
+
+
+class  VectorStore{
+	private:
+		std::size_t dim_;
+		std::vector<float> embeddings_;
+		std::vector<std::string> chunks_;
+	public:
+		explicit VectorStore(std::size_t dim: dim_(dim)){
+			if(dim == 0){
+				throw std::invalid_argument("Dimensions are 0");
+			}
+		}
+	}
+};
+
