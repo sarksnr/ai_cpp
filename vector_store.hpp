@@ -4,7 +4,9 @@
 #include<cmath>
 #include<cstddef>
 #include<stdexcept>
-
+#include<algorithm>
+#include<vector>
+#include<utility>
 
 float l2_norm(std::span<const float> v){
 	float l=0;
@@ -26,7 +28,7 @@ float dot_product(std::span<const float> a, std::span<const float> b){
 	return dp;
 }
 
-void normalize(std::span<const float> v){
+void normalize(std::span<float> v){
 	float norm  = l2_norm(v);
 	if(norm > 0.0f){
 		for(float &x : v){
@@ -36,7 +38,7 @@ void normalize(std::span<const float> v){
 }
 
 float cosine_similiarity(std::span<const float> a, std::span<const float> b){
-	denom = l2_norm(a)*l2_norm(b);
+	float denom = l2_norm(a)*l2_norm(b);
 	if(denom==0.0f){
 		return 0.0f;
 	}
@@ -47,6 +49,7 @@ struct SearchResult {
     std::string chunk;
     float score;
     std::size_t index;
+
 };
 
 
@@ -56,14 +59,14 @@ class  VectorStore{
 		std::vector<float> embeddings_;
 		std::vector<std::string> chunks_;
 	public:
-		explicit VectorStore(std::size_t dim: dim_(dim)){
+		explicit VectorStore(std::size_t dim): dim_(dim){
 			if(dim == 0){
 				throw std::invalid_argument("Dimensions are 0");
 			}
 		}
 		void add(std::string chunk, std::span<const float> embedding){
 			if(embedding.size() != dim_){
-				throw std::invalid_argument("Embedding size is 0");
+				throw std::invalid_argument("Embedding size mismatch with dimension size");
 			}
 			std::size_t offset = embeddings_.size();
 			embeddings_.insert(embeddings_.end(),embedding.begin(),embedding.end());
@@ -80,7 +83,7 @@ class  VectorStore{
 			}
 			else
 			{
-				std::vector<float> q(query.begin(), query.end()) = query;
+				std::vector<float> q(query.begin(), query.end());
 				normalize(q);
 				std::vector<std::pair<float, std::size_t>> scored;
 				scored.reserve(chunks_.size());
@@ -88,9 +91,21 @@ class  VectorStore{
 					std::span<const float> row(embeddings_.data() + i * dim_, dim_);
 					scored.push_back({dot_product(q, row), i});
 				}
-			std::size_t k = std::min(top_k, scored.size());
-			std::partial_sort(first, middle, last);
-			return 
+				std::size_t k = std::min(top_k, scored.size());
+				std::partial_sort(
+    					scored.begin(),
+    					scored.begin() + k,
+    					scored.end(),
+    					[](const auto& a, const auto& b) { return a.first > b.first; }
+				);
+
+				std::vector<SearchResult> results;
+				results.reserve(k);
+				for (std::size_t i = 0; i < k; ++i) {
+				    std::size_t idx = scored[i].second;
+				    results.push_back({chunks_[idx], scored[i].first, idx});
+				}
+				return results;
 			}
 		}
 };
