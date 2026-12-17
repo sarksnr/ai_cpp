@@ -8,6 +8,8 @@
 #include<vector>
 #include<utility>
 #include<string>
+#include<fstream>
+
 
 float l2_norm(std::span<const float> v){
 	float l=0;
@@ -60,6 +62,62 @@ class  VectorStore{
 		std::vector<float> embeddings_;
 		std::vector<std::string> chunks_;
 	public:
+		void save(const std::string& path) const {
+		    std::ofstream out(path, std::ios::binary);
+		    if (!out) {
+		        throw std::runtime_error("save: failed to open file " + path);
+		    }
+
+		    std::size_t count = chunks_.size();
+		    out.write(reinterpret_cast<const char*>(&dim_), sizeof(dim_));
+		    out.write(reinterpret_cast<const char*>(&count), sizeof(count));
+
+		    if (!embeddings_.empty()) {
+		        out.write(
+		            reinterpret_cast<const char*>(embeddings_.data()),
+		            embeddings_.size() * sizeof(float)
+		        );
+		    }
+
+		    for (const auto& chunk : chunks_) {
+		        std::size_t len = chunk.size();
+		        out.write(reinterpret_cast<const char*>(&len), sizeof(len));
+		        out.write(chunk.data(), len);
+		    }
+		}
+
+		static VectorStore load(const std::string& path) {
+		    std::ifstream in(path, std::ios::binary);
+		    if (!in) {
+		        throw std::runtime_error("load: failed to open file " + path);
+		    }
+
+		    std::size_t dim = 0;
+		    std::size_t count = 0;
+		    in.read(reinterpret_cast<char*>(&dim), sizeof(dim));
+		    in.read(reinterpret_cast<char*>(&count), sizeof(count));
+
+		    VectorStore store(dim);
+		    store.embeddings_.resize(count * dim);
+		    if (!store.embeddings_.empty()) {
+		        in.read(
+		            reinterpret_cast<char*>(store.embeddings_.data()),
+		            store.embeddings_.size() * sizeof(float)
+		        );}
+		    }
+
+		    store.chunks_.reserve(count);
+		    for (std::size_t i = 0; i < count; ++i) {
+		        std::size_t len = 0;
+		        in.read(reinterpret_cast<char*>(&len), sizeof(len));
+		        std::string chunk(len, '\0');
+		        in.read(chunk.data(), len);
+		        store.chunks_.push_back(std::move(chunk));
+		    }
+
+		    return store;
+		}
+		}
 		explicit VectorStore(std::size_t dim): dim_(dim){
 			if(dim == 0){
 				throw std::invalid_argument("Dimensions are 0");
