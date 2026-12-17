@@ -7,6 +7,7 @@
 #include<algorithm>
 #include<vector>
 #include<utility>
+#include<string>
 
 float l2_norm(std::span<const float> v){
 	float l=0;
