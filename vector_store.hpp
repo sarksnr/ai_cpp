@@ -103,7 +103,7 @@ class  VectorStore{
 		        in.read(
 		            reinterpret_cast<char*>(store.embeddings_.data()),
 		            store.embeddings_.size() * sizeof(float)
-		        );}
+		        );
 		    }
 
 		    store.chunks_.reserve(count);
@@ -116,7 +116,6 @@ class  VectorStore{
 		    }
 
 		    return store;
-		}
 		}
 		explicit VectorStore(std::size_t dim): dim_(dim){
 			if(dim == 0){
